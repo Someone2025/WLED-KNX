@@ -106,6 +106,17 @@ void KnxIpUsermod::startDim(int16_t segment, bool cct, uint8_t nibble)
     return;
   }
 
+  // relative colour temperature: switch the affected segment(s) to white first
+  if (cct)
+  {
+    if (segment >= 0)
+      switchToWhite(strip.getSegment(segment));
+    else
+      for (uint8_t i = 0; i < strip.getSegmentsNum(); i++)
+        if (strip.getSegment(i).isActive())
+          switchToWhite(strip.getSegment(i));
+  }
+
   const uint8_t minVal = minDimValue(dimMinPct);
   const int16_t lo = cct ? 0 : (dimDownSwitchOff ? 0 : minVal);
   const int16_t hi = 255;

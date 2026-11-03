@@ -56,6 +56,7 @@ Was in diesem Build schon voreingestellt ist:
 | LED-Ausgang 2 | GPIO4 (Data 2), ab Werk nicht angelegt – bei Bedarf in WLED mit „+“ hinzufügen, gleiche Einstellungen wie Ausgang 1 |
 | Tasten | GPIO34, GPIO35 |
 | Schaltausgänge (Multi-Relay) | GPIO21 = 10A_1, GPIO20 = 5A_1, GPIO22 = 5A_2, GPIO5 = externes Relais |
+| Startfarbe | Warmweiß (RGB aus, Weißkanal voll, Farbtemperatur ganz warm), solange kein Boot-Preset gesetzt ist |
 | Strombegrenzer (ABL) | 4000 mA je Ausgang (unter der 5-A-Sicherung von 5A-1), 50 mA pro Pixel (BTF: max. 19 W/m, 16 Pixel/m) |
 | KNX-Gruppenadressen | **alle leer** – nichts ist aktiv, bevor du es einträgst |
 
@@ -149,6 +150,7 @@ Nummer (0, 1, 2 …) und damit ihre Gruppenadressen (Abschnitt 7.2).
 | `dim_min_pct` | kleinste Helligkeit beim Runterdimmen (Standard 1 %) |
 | `dim_down_switch_off` | aus = Runterdimmen stoppt bei `dim_min_pct` |
 | `master_on_all_segments` | an = „Raum EIN“ schaltet alle Abschnitte ein |
+| `cct_switches_to_white` | an (Standard) = ein Farbtemperatur-Telegramm (absolut 7.600 oder relativ 3.007) schaltet auf reines Weiß (RGB aus, Weißkanal voll). Aus = nur die Farbtemperatur des Weißkanals ändern |
 
 > **Alle Gruppenadressen sind ab Werk leer.** Trage nur die ein, die du wirklich nutzt.
 > Jede eingetragene Adresse wird gehört bzw. beschrieben.
