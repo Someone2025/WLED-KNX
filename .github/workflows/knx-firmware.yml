@@ -83,5 +83,5 @@ jobs:
           body: |
             WLED ${{ steps.ver.outputs.wled }} + KNX_IP, automatisch gebaut aus `${{ github.ref_name }}` (${{ github.sha }}).
             - dig-next-2-knx.bin – nur für QuinLED Dig-Next-2 (QLD-NXT2, ESP32-PICO-V3-02, 8 MB Flash). Nicht für andere ESP32-Boards.
-            Voreingestellt: LED-Ausgänge GPIO2/GPIO4, Typ FW1906/WS2811 RGBCCT (BTF FCOB Dual IC 24V), Farbreihenfolge RGB, Swap WW & CW, je 16 Pixel; Schaltausgänge GPIO21/20/22/5.
+            Voreingestellt: LED-Ausgang GPIO2 (Data 1), Typ FW1906/WS2811 RGBCCT (BTF FCOB Dual IC 24V), Farbreihenfolge RGB, Swap WW & CW, 80 Pixel (5 m), ein Segment; Ausgang 2 (GPIO4) bei Bedarf in WLED anlegen. Schaltausgänge GPIO21/20/22/5.
             Update ueber WLED: Einstellungen -> Security & Updates -> Manual OTA Update.
