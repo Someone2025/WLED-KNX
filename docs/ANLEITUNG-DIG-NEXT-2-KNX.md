@@ -52,7 +52,8 @@ Was in diesem Build schon voreingestellt ist:
 | Einstellung | Wert |
 |---|---|
 | Controller | QuinLED Dig-Next-2, ESP32-PICO-V3-02; gebaut als `esp32dev` mit 4-MB-Aufteilung (läuft auf den 8 MB, PSRAM wird nicht genutzt) |
-| LED-Ausgang 1 / 2 | GPIO2 / GPIO4, Typ **FW1906/WS2811 RGBCCT**, Farbreihenfolge **RGB**, Swap **WW & CW**, je 16 Pixel = 1 m (in WLED anpassen) |
+| LED-Ausgang 1 | GPIO2 (Data 1), Typ **FW1906/WS2811 RGBCCT**, Farbreihenfolge **RGB**, Swap **WW & CW**, 80 Pixel = 5 m, ein Segment (in WLED anpassen) |
+| LED-Ausgang 2 | GPIO4 (Data 2), ab Werk nicht angelegt – bei Bedarf in WLED mit „+“ hinzufügen, gleiche Einstellungen wie Ausgang 1 |
 | Tasten | GPIO34, GPIO35 |
 | Schaltausgänge (Multi-Relay) | GPIO21 = 10A_1, GPIO20 = 5A_1, GPIO22 = 5A_2, GPIO5 = externes Relais |
 | Strombegrenzer (ABL) | 6000 mA (passend zu 160 W / 24 V) |
