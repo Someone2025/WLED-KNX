@@ -138,8 +138,8 @@ Nummer (0, 1, 2 …) und damit ihre Gruppenadressen (Abschnitt 7.2).
 | Feld | Empfehlung |
 |---|---|
 | `enabled` | an |
-| `individual_address` | Adresse auf der IP-Seite des Routers, z. B. `1.0.11` (eindeutig je Controller) |
-| `cct_kelvin_min` / `cct_kelvin_max` | **echte** Farbtemperaturen des Streifens. BTF FCOB Dual IC: Herstellerangabe 3000 K warm, kalt 6000 K bzw. 6500 K (widersprüchlich) → **3000 / 6500** [ungeprüft]. WS2805-COB: 2700 / 6500 |
+| `individual_address` | Adresse auf der IP-Seite (Backbone **0.0**), eindeutig je Controller. Vorschlag: Controller 1–5 = `0.0.101`–`0.0.105` (ab Werk `0.0.101`) |
+| `cct_kelvin_min` / `cct_kelvin_max` | **echte** Farbtemperaturen des Streifens. BTF FCOB Dual IC: Herstellerangabe 3000 K warm, kalt 6000 K bzw. 6500 K (widersprüchlich) → ab Werk **3000 / 6000** (Aufdruck auf der Rolle: CCT 3000K–6000K). WS2805-COB: 2700 / 6500 |
 | `segment_offset_L` / `M` / `N` | Abstand der Abschnitts-Adressen (siehe 7.2) |
 | `segment_ga_start_at_1` | **an** – auch Abschnitt 0 bekommt eigene Adressen |
 | `segment_color_objects` | an |
@@ -209,8 +209,8 @@ sonst senden zwei Geräte auf dieselbe Rückmeldung.
 
 ## 9. KNX-IP-Router und ETS
 
-1. Router als **Linienkoppler** einsetzen (z. B. physikalische Adresse **1.1.0**). Die Controller liegen
-   dann auf der IP-Seite (**1.0.x**).
+1. Topologie Falkensee (Stand 03.11.2026): IP-Backbone **0.0**, Router **1.0.0** als Koppler zur
+   TP-Hauptlinie **1.0**. Die Controller liegen auf der IP-Seite (**0.0.x**, z. B. 0.0.101).
 2. **Routing unverschlüsselt** betreiben (die Firmware kann kein IP Secure).
 3. **Filtertabelle:** Eine WLED-Gruppenadresse wird durchgelassen, wenn sie in der ETS mit mindestens einem
    Objekt auf der TP-Linie verknüpft ist (z. B. mit dem Glastaster). Adressen, die nur WLED und HA nutzen,
