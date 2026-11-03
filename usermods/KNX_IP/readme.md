@@ -16,6 +16,20 @@ Copy the example `platformio_override_KNX_IP.ini` to the root directory and rena
 - **Bidirectional Communication**: Send and receive KNX telegrams
 - **Multiple Data Types**: Support for boolean, 1-byte, 2-byte, and 3-byte KNX data types
 
+## KNX IP Secure routing (optional)
+
+- Settings: `secure_routing`, `backbone_key` (32 hex characters, the backbone key from ETS),
+  `secure_latency_ms` (latency tolerance of the IP backbone in ETS, default 2000 ms).
+- The backbone key is stored in NVS (namespace `knxsec`), not in `cfg.json`; the settings page shows
+  `********` once a key is stored. An empty field deletes it.
+- Outgoing routing indications are wrapped in SECURE_WRAPPER (0x0950, AES-128 CCM, session id 0);
+  incoming wrappers are verified and decrypted; plain routing indications are dropped while secure routing is on.
+- Timer synchronisation via TIMER_NOTIFY (0x0955) follows KNX IP Secure 03.08.09 §2.2.2.3 (port of the
+  `SecureSequenceTimer` logic of xknx, https://github.com/XKNX/xknx, MIT). The KNX serial number is the MAC.
+- Search requests/responses stay unencrypted. Tunneling and KNX Data Secure are not supported.
+- Status on the info page: "KNX Secure" (off / waiting for timer sync / on) and the number of dropped frames.
+- Host tests: `test_host/test_secure.cpp`, `test_host/test_secure_core.cpp` (see `test_host/README.md`).
+
 ## Testing
 
 Comprehensive test suites are available in the `/test/` directory:
