@@ -32,7 +32,7 @@ class KnxIpUsermod : public Usermod
 public:
   // --- Config values (editable via JSON/UI) ---
   bool enabled = true;
-  char individualAddr[16] = "1.1.100";
+  char individualAddr[16] = "0.0.101";
   // --- GA Table cache ---
   mutable String gaTableCache;
   mutable uint32_t gaTableCacheHash = 0;
@@ -125,8 +125,8 @@ public:
   uint32_t periodicIntervalMs = 10000; // 10s
 
   // CCT mapping range (Kelvin) — configurable
-  uint16_t kelvinMin = 2700;
-  uint16_t kelvinMax = 6500;
+  uint16_t kelvinMin = 3000; // BTF FCOB Dual IC RGBCCT: 3000-6000 K (label on the reel)
+  uint16_t kelvinMax = 6000;
 
   // in class KnxIpUsermod private/public fields (config)
   bool commEnhance = false;     // Tasmota-style enhancement enable
