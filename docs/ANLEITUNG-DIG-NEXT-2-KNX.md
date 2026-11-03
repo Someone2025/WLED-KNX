@@ -20,9 +20,10 @@ KNX-Taster (TP) ──► KNX-IP-Router ──► LAN/WLAN (VLAN, Multicast 224.
                                     Dig-Next-2 (WLED + KNX_IP) ──► RGBCCT-Streifen (z. B. BTF FCOB Dual IC)
 ```
 
-* Der Controller spricht **KNXnet/IP Routing** (Multicast). **Tunneling und IP Secure werden nicht unterstützt.**
-  Ein reines IP-*Interface* (nur Tunneling) reicht deshalb nicht – es wird ein **KNX-IP-Router** gebraucht,
-  auf dem Routing **unverschlüsselt** läuft.
+* Der Controller spricht **KNXnet/IP Routing** (Multicast), unverschlüsselt oder mit **KNX IP Secure**
+  (Backbone-Schlüssel aus der ETS, Abschnitt 9.1, Stand 03.11.2026 noch nicht an einem echten Router getestet).
+  **Tunneling wird nicht unterstützt.** Ein reines IP-*Interface* (nur Tunneling) reicht deshalb nicht –
+  es wird ein **KNX-IP-Router** gebraucht.
 * Der Controller ist in der ETS **kein Gerät** (keine Produktdatenbank). Die Verbindung entsteht nur über
   **gleiche Gruppenadressen**: in der ETS mit den Taster-Objekten verknüpft, in WLED im KNX-Usermod eingetragen.
 * Der Controller arbeitet **ohne Home Assistant**. Ohne WLAN geht er aber nicht.
@@ -213,7 +214,9 @@ sonst senden zwei Geräte auf dieselbe Rückmeldung.
 
 1. Topologie Falkensee (Stand 03.11.2026): IP-Backbone **0.0**, Router **1.0.0** als Koppler zur
    TP-Hauptlinie **1.0**. Die Controller liegen auf der IP-Seite (**0.0.x**, z. B. 0.0.101).
-2. **Routing unverschlüsselt** betreiben (die Firmware kann kein IP Secure).
+2. **Routing:** entweder unverschlüsselt (in der ETS „IP-Backbone-Sicherheit deaktivieren“) oder mit
+   KNX IP Secure (Abschnitt 9.1). Alle Teilnehmer am Backbone müssen dieselbe Einstellung nutzen:
+   Mit Secure verwirft die ETS/der Router unverschlüsselte Telegramme und umgekehrt.
 3. **Filtertabelle:** Eine WLED-Gruppenadresse wird durchgelassen, wenn sie in der ETS mit mindestens einem
    Objekt auf der TP-Linie verknüpft ist (z. B. mit dem Glastaster). Adressen, die nur WLED und HA nutzen,
    werden sonst blockiert. „Alles weiterleiten“ ist nur die Notlösung.
@@ -223,6 +226,24 @@ sonst senden zwei Geräte auf dieselbe Rückmeldung.
    * GT2 **Tunable White**: „Farbtemperatur relativ ändern“ → Farbtemperatur relativ,
      „Status Farbtemperatur“ (2 Byte) → Status Farbtemperatur.
    * Taste für einen **Abschnitt** (z. B. Schreibtisch aus): Schalten des Abschnitts + dessen Status.
+
+### 9.1 KNX IP Secure (optional)
+
+1. In der ETS die IP-Backbone-Sicherheit aktivieren und den Router programmieren.
+2. **Backbone-Schlüssel** aus der ETS holen (32 Hex-Zeichen). Wo die ETS ihn anzeigt bzw. ob er nur über
+   den Schlüsselbund-Export (`.knxkeys`) erreichbar ist, ist hier noch nicht geprüft [ungeprüft].
+3. **Latenztoleranz** des Backbones aus der ETS ablesen (Eigenschaften des Backbones).
+4. In WLED unter Usermods → KNX_IP: `secure_routing` an, `backbone_key` = Schlüssel, `secure_latency_ms` = Latenztoleranz → Save.
+   Der Schlüssel wird im NVS-Speicher des Controllers abgelegt, nicht in `cfg.json`; im Formular steht danach `********`.
+   Feld leeren + Save löscht ihn.
+5. Info-Seite: „KNX Secure“ muss nach wenigen Sekunden „on (synchronised)“ zeigen. Der Zähler „dropped“ steigt
+   bei falschem Schlüssel (MAC-Fehler) oder veralteten Telegrammen.
+6. Empfehlung: in WLED unter Security eine **Settings-PIN** setzen und OTA sperren, damit niemand im Netz die
+   Einstellungen ändern kann.
+
+Technik: SECURE_WRAPPER (0x0950) mit AES-128-CCM und Zeitsynchronisation über TIMER_NOTIFY (0x0955), nach
+KNX IP Secure (03.08.09); Blockaufbau wie in der Referenz-Implementierung xknx. Suchanfragen (Discovery) bleiben
+unverschlüsselt, wie im Standard vorgesehen.
 
 ## 10. Test-Checkliste
 

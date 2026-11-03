@@ -129,6 +129,16 @@ public:
   uint16_t kelvinMax = 6000;
 
   // in class KnxIpUsermod private/public fields (config)
+  // KNX IP Secure routing. The backbone key is kept in NVS, never in cfg.json (which is readable
+  // over HTTP); the config shows a mask once a key is stored.
+  bool secureRouting = false;
+  uint16_t secureLatencyMs = 2000;   // latency tolerance of the IP backbone (ETS)
+  bool backboneKeySet = false;
+  uint8_t backboneKey[16] = {0};
+  void applySecureRouting();
+  void loadBackboneKey();
+  bool storeBackboneKey(const char* hex); // "" clears the key
+
   bool commEnhance = false;     // Tasmota-style enhancement enable
   uint8_t commResends = 3;      // how many total sends
   uint16_t commResendGapMs = 0; // gap between repeats
