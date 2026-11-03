@@ -56,7 +56,7 @@ Was in diesem Build schon voreingestellt ist:
 | LED-Ausgang 2 | GPIO4 (Data 2), ab Werk nicht angelegt – bei Bedarf in WLED mit „+“ hinzufügen, gleiche Einstellungen wie Ausgang 1 |
 | Tasten | GPIO34, GPIO35 |
 | Schaltausgänge (Multi-Relay) | GPIO21 = 10A_1, GPIO20 = 5A_1, GPIO22 = 5A_2, GPIO5 = externes Relais |
-| Strombegrenzer (ABL) | 6000 mA (passend zu 160 W / 24 V) |
+| Strombegrenzer (ABL) | 4000 mA je Ausgang (unter der 5-A-Sicherung von 5A-1), 50 mA pro Pixel (BTF: max. 19 W/m, 16 Pixel/m) |
 | KNX-Gruppenadressen | **alle leer** – nichts ist aktiv, bevor du es einträgst |
 
 Quelle der Pinbelegung: <https://quinled.info/dig-next-2-pinout-guide/>
@@ -110,7 +110,10 @@ Damit ist der Streifen bei „Licht aus“ **stromlos** (die Chips auf adressier
 * **Warm-/Kaltweiß:** Voreingestellt ist **Swap: „WW & CW“** (am Teststreifen am 03.11.2026 nötig).
   Farbtemperatur auf ganz warm stellen. Leuchtet es kalt, beim Ausgang Swap auf **„None“** stellen
   (andere Charge) [ungeprüft, ob jede Charge gleich ist].
-* **Strombegrenzer** (ABL) auf das Netzteil abstimmen (Voreinstellung 6000 mA).
+* **Strombegrenzer** (ABL): Config → LED Preferences, oben „Enable automatic brightness limiter“ → „Maximum PSU Current“
+  bzw. bei „Use per-output limiter“ je Ausgang das Feld neben „mA/LED“. Voreinstellung 4000 mA, mA/LED 50.
+  Auf Netzteil und Sicherung des Ausgangs abstimmen. Fertige Vorlage: `docs/wled-config-dig-next-2-btf-fcob960.json`
+  (LED Preferences → ganz unten „Config template“ → Datei wählen → Apply → Save).
 
 ### 6.2 Verhalten beim Einschalten (Rückfallebene)
 
