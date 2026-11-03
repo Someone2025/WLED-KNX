@@ -1,0 +1,24 @@
+{
+  "hw": {
+    "led": {
+      "maxpwr": 4000,
+      "ins": [
+        {
+          "pin": [2],
+          "type": 28,
+          "drv": 0,
+          "start": 0,
+          "len": 80,
+          "order": 65,
+          "skip": 0,
+          "ref": false,
+          "rev": false,
+          "rgbwm": 0,
+          "freq": 0,
+          "ledma": 50,
+          "maxpwr": 4000
+        }
+      ]
+    }
+  }
+}
