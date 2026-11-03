@@ -67,7 +67,8 @@ colour temperature of the strip – Kelvin values are mapped linearly onto WLED'
   While ramping, the WLED transition is set to 0 and restored afterwards.
 * **Sections (segments) on/off**: segment ON while the room is off switches the master on
   (other sections keep their state). Central ON switches all segments on
-  (`master_on_all_segments`, default true). The central power status is "on" only if at least
+  (`master_on_all_segments`, default true). A colour temperature telegram (absolute DPT 7.600 or
+  relative DPT 3.007) switches the segment to pure white first (`cct_switches_to_white`, default true). The central power status is "on" only if at least
   one segment is actually lit.
 * **Colour ramps**: relative hue / saturation / value (HSV, as sent by the MDT Glastaster II) and the
   relative single channels R / G / B / W / WW / CW (also the RGB / RGBW composites) ramp the same way;

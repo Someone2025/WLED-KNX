@@ -138,6 +138,9 @@ public:
   bool autoEnableOnColor = true;      // Enable auto-brightness feature
   uint8_t autoEnableBrightness = 128; // Brightness to set (0-255)
 
+  // Colour temperature telegrams (absolute or relative) switch the segment to pure white
+  bool cctSwitchesToWhite = true;
+
   // Per-segment KO offset configuration
   uint8_t segmentOffsetL = 0; // Offset for main group (L)
   uint8_t segmentOffsetM = 1; // Offset for middle group (M)
@@ -382,6 +385,7 @@ private:
 
   // helper to apply current LAST_W/LAST_CCT to the active color
   void applyWhiteAndCct();
+  void switchToWhite(Segment &seg); // RGB off, white channel on (only if cctSwitchesToWhite)
   static void rgbToHsv(uint8_t r, uint8_t g, uint8_t b, float &hDeg, float &s01, float &v01);
   static void hsvToRgb(float hDeg, float s01, float v01, uint8_t &r, uint8_t &g, uint8_t &b);
   static inline uint8_t hueDegToByte(float hDeg)

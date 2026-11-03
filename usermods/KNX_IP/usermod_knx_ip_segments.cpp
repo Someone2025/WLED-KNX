@@ -389,6 +389,7 @@ void KnxIpUsermod::onKnxSegmentCct(uint8_t segmentIndex, uint16_t kelvin)
   if (segmentIndex >= strip.getSegmentsNum())
     return;
   Segment &seg = strip.getSegment(segmentIndex);
+  switchToWhite(seg);
   // kelvinToCct255() maps kelvinMin..kelvinMax (strip WW..CW) onto 0..255;
   // a value <= 255 is taken by setCCT() as relative CCT.
   seg.setCCT(kelvinToCct255(kelvin));

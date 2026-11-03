@@ -42,7 +42,12 @@
 #define DEFAULT_MODE       (uint8_t)0
 #define DEFAULT_SPEED      (uint8_t)128
 #define DEFAULT_INTENSITY  (uint8_t)128
-#define DEFAULT_COLOR      (uint32_t)0xFFA000
+#ifndef DEFAULT_COLOR
+  #define DEFAULT_COLOR    (uint32_t)0xFFA000
+#endif
+#ifndef DEFAULT_CCT
+  #define DEFAULT_CCT      (uint8_t)127 // relative CCT of new segments: 0 = warmest, 255 = coldest
+#endif
 #define DEFAULT_C1         (uint8_t)128
 #define DEFAULT_C2         (uint8_t)128
 #define DEFAULT_C3         (uint8_t)16
@@ -575,7 +580,7 @@ class Segment {
     , grouping(1)
     , spacing(0)
     , opacity(255)
-    , cct(127)
+    , cct(DEFAULT_CCT)
     , mode(DEFAULT_MODE)
     , palette(0)
     , speed(DEFAULT_SPEED)
