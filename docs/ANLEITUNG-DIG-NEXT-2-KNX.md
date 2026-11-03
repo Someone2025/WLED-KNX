@@ -52,7 +52,7 @@ Was in diesem Build schon voreingestellt ist:
 | Einstellung | Wert |
 |---|---|
 | Controller | QuinLED Dig-Next-2, ESP32-PICO-V3-02; gebaut als `esp32dev` mit 4-MB-Aufteilung (läuft auf den 8 MB, PSRAM wird nicht genutzt) |
-| LED-Ausgang 1 / 2 | GPIO2 / GPIO4, Typ **FW1906/WS2811 RGBCCT**, Farbreihenfolge **RGB**, je 16 Pixel = 1 m (in WLED anpassen) |
+| LED-Ausgang 1 / 2 | GPIO2 / GPIO4, Typ **FW1906/WS2811 RGBCCT**, Farbreihenfolge **RGB**, Swap **WW & CW**, je 16 Pixel = 1 m (in WLED anpassen) |
 | Tasten | GPIO34, GPIO35 |
 | Schaltausgänge (Multi-Relay) | GPIO21 = 10A_1, GPIO20 = 5A_1, GPIO22 = 5A_2, GPIO5 = externes Relais |
 | Strombegrenzer (ABL) | 6000 mA (passend zu 160 W / 24 V) |
@@ -106,8 +106,9 @@ Damit ist der Streifen bei „Licht aus“ **stromlos** (die Chips auf adressier
   mit „WS2805“ falsche Farben – mit FW1906 stimmt es.
   Für einen **WS2805**-Streifen den Typ auf **WS2805 RGBCW** umstellen (14 Pixel/m beim WS2805-COB).
 * Farbreihenfolge testen: Rot/Grün/Blau einzeln einstellen und prüfen, ob die richtige Farbe leuchtet.
-* **Warm-/Kaltweiß prüfen:** Farbtemperatur auf ganz warm stellen. Leuchtet es kalt, in den LED-Einstellungen
-  beim Ausgang **Swap: „WW & CW“** wählen (ein Käufer musste das bei diesem Streifen tun) [ungeprüft, ob bei jeder Charge nötig].
+* **Warm-/Kaltweiß:** Voreingestellt ist **Swap: „WW & CW“** (am Teststreifen am 03.11.2026 nötig).
+  Farbtemperatur auf ganz warm stellen. Leuchtet es kalt, beim Ausgang Swap auf **„None“** stellen
+  (andere Charge) [ungeprüft, ob jede Charge gleich ist].
 * **Strombegrenzer** (ABL) auf das Netzteil abstimmen (Voreinstellung 6000 mA).
 
 ### 6.2 Verhalten beim Einschalten (Rückfallebene)
