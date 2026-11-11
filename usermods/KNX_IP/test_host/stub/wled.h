@@ -32,3 +32,21 @@ void setTimeFromAPI(uint32_t);
 
 inline JsonVariant::operator JsonObject() const { return {}; }
 #define REGISTER_USERMOD(x)
+
+// --- time (Toki / TimeLib / ntp.cpp) for the bus clock (usermod_knx_ip_central_clock.cpp) ---
+#define TOKI_TS_NONE 0
+#define TOKI_TS_JSON 70
+#define TOKI_TS_UDP_NTP 110
+#define TOKI_TS_NTP 150
+struct Toki { uint8_t src = TOKI_TS_NONE; uint8_t getTimeSource() { return src; } };
+inline Toki toki;
+inline time_t localTime = 0;
+inline void updateLocalTime() {}
+inline struct tm stubTm(time_t t) { struct tm r; gmtime_r(&t, &r); return r; }
+inline int hour(time_t t) { return stubTm(t).tm_hour; }
+inline int minute(time_t t) { return stubTm(t).tm_min; }
+inline int second(time_t t) { return stubTm(t).tm_sec; }
+inline int day(time_t t) { return stubTm(t).tm_mday; }
+inline int month(time_t t) { return stubTm(t).tm_mon + 1; }
+inline int year(time_t t) { return stubTm(t).tm_year + 1900; }
+inline int weekday(time_t t) { return stubTm(t).tm_wday + 1; } // TimeLib: 1 = Sunday
