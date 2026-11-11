@@ -98,4 +98,18 @@ colour temperature of the strip – Kelvin values are mapped linearly onto WLED'
   Set to false for the original scheme (segment 0 == central).
 
 
+## Central switching GAs and bus clock
+
+* **`GA in: power_central_1` / `power_central_2`** (DPT 1.001): up to two extra group addresses for the
+  power input, e.g. "all lights floor" and "all lights house" as sent by wall panels such as the Zennio CX40.
+  They call the same handler as `GA in: power` (power only, no segment offsets, no read response).
+  The power status (`GA out: power`) is published by the normal change detection.
+  The KNX core keeps one callback per GA, which is why these are separate fields.
+* **Bus clock** (`time_master`, `time_send_interval_min`, `GA out: time` DPT 10.001, `GA out: date` DPT 11.001):
+  the controller sends WLED's local time (NTP + WLED time zone, "Time & Macros") once a few seconds after
+  the time is valid and then every `time_send_interval_min` minutes (default 60). GroupValue_Read on both GAs
+  is answered. Only NTP-quality time is sent (`toki` time source >= `TOKI_TS_UDP_NTP`). On the clock master
+  the time/date/datetime inputs are ignored. Enable it on one controller only.
+* Code: `usermod_knx_ip_central_clock.cpp`; host test: `test_host/test_central_clock.cpp`.
+
 **All group addresses default to empty** (object disabled) – configure only the GAs you use.

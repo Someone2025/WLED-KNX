@@ -18,7 +18,8 @@ uint32_t KnxIpUsermod::computeGATableHash() const
       gaInPower, gaInBri, gaInR, gaInG, gaInB, gaInW, gaInCct, gaInWW, gaInCW, gaInH, gaInS, gaInV, gaInFx, gaInPreset, gaInRGB, gaInHSV, gaInRGBW, gaInTime, gaInDate, gaInDateTime,
       gaInBriRel, gaInCctRel, gaInRRel, gaInGRel, gaInBRel, gaInWRel, gaInWWRel, gaInCWRel, gaInHRel, gaInSRel, gaInVRel, gaInFxRel, gaInRGBRel, gaInHSVRel, gaInRGBWRel,
       gaOutPower, gaOutBri, gaOutR, gaOutG, gaOutB, gaOutW, gaOutCct, gaOutWW, gaOutCW, gaOutH, gaOutS, gaOutV, gaOutFx, gaOutPreset, gaOutRGB, gaOutHSV, gaOutRGBW,
-      gaOutIntTemp, gaOutTemp, gaOutIntTempAlarm, gaOutTempAlarm};
+      gaOutIntTemp, gaOutTemp, gaOutIntTempAlarm, gaOutTempAlarm,
+      gaInPowerCentral1, gaInPowerCentral2, gaOutTime, gaOutDate};
   for (const char *s : gaStrings)
     hashstr(s);
   // Hash segment offsets
@@ -286,6 +287,8 @@ std::vector<uint16_t> KnxIpUsermod::getAllUsedGAs(bool includeRegisteredSegmentG
   addGA(gaInCW);
   addGA(gaInBriRel);
   addGA(gaInCctRel);
+  addGA(gaInPowerCentral1); // central switching GAs (power only, no segment offsets)
+  addGA(gaInPowerCentral2);
 
   // Essential central output GAs
   addGA(gaOutPower);
@@ -302,6 +305,11 @@ std::vector<uint16_t> KnxIpUsermod::getAllUsedGAs(bool includeRegisteredSegmentG
   addGA(gaOutCct);
   addGA(gaOutWW);
   addGA(gaOutCW);
+  if (clockSendEnabled)
+  {
+    addGA(gaOutTime); // bus clock (only on the clock master)
+    addGA(gaOutDate);
+  }
 
   if (includeRegisteredSegmentGAs)
   {
@@ -2432,6 +2440,8 @@ String KnxIpUsermod::getGATableHTML() const
   };
   html += "<tr><td colspan='" + String(1 + min((int)segmentCount, 6)) + "' style='border:1px solid #666;padding:4px;text-align:center;color:white;font-weight:bold;'>INPUT GAs (KNX → WLED)</td></tr>";
   addRow("Power", gaInPower);
+  addRow("Power Central 1", gaInPowerCentral1, "", true);
+  addRow("Power Central 2", gaInPowerCentral2, "", true);
   addRow("Brightness", gaInBri);
   addRow("Red", gaInR);
   addRow("Green", gaInG);
@@ -2488,6 +2498,11 @@ String KnxIpUsermod::getGATableHTML() const
   addRow("Temp Sensor", gaOutTemp, "", true);
   addRow("Int Temp Alarm", gaOutIntTempAlarm, "", true);
   addRow("Temp Alarm", gaOutTempAlarm, "", true);
+  if (clockSendEnabled)
+  {
+    addRow("Clock Time", gaOutTime, "", true);
+    addRow("Clock Date", gaOutDate, "", true);
+  }
   html += "</table>";
   html += "<div style='font-size:10px;margin-top:4px;color:#aaa;'>Offsets: L=" + String(segmentOffsetL) + ", M=" + String(segmentOffsetM) + ", N=" + String(segmentOffsetN) + "</div>";
   gaTableCache = html;
@@ -2573,6 +2588,10 @@ void KnxIpUsermod::setup()
   validateOrClear(gaOutTemp, "gaOutTemp");
   validateOrClear(gaOutIntTempAlarm, "gaOutIntTempAlarm");
   validateOrClear(gaOutTempAlarm, "gaOutTempAlarm");
+  validateOrClear(gaInPowerCentral1, "gaInPowerCentral1");
+  validateOrClear(gaInPowerCentral2, "gaInPowerCentral2");
+  validateOrClear(gaOutTime, "gaOutTime");
+  validateOrClear(gaOutDate, "gaOutDate");
 
   // Parse & set PA
   if (uint16_t pa = parsePA(individualAddr))
@@ -2839,6 +2858,13 @@ void KnxIpUsermod::setup()
     KNX.onGroup(GA_IN_FX_REL, [this](uint16_t, DptMain, KnxService s, const uint8_t *p, uint8_t l)
                 { if (s==KnxService::GroupValue_Write && l>=1) onKnxEffectRel(p[0]); });
   }
+  // The clock master sends its own NTP time; it must not take the time from the bus (own telegrams
+  // or a second clock source) and stop SNTP.
+  if (clockSendEnabled && (GA_IN_TIME || GA_IN_DATE || GA_IN_DATETIME))
+  {
+    KNX_UM_WARNLN("[KNX-UM][WARN] Clock master: KNX time/date inputs ignored (time comes from NTP).");
+    GA_IN_TIME = GA_IN_DATE = GA_IN_DATETIME = 0;
+  }
   // DPT 10.001 TimeOfDay (3 bytes)
   if (GA_IN_TIME)
   {
@@ -2959,6 +2985,10 @@ void KnxIpUsermod::setup()
                 { if (svc==KnxService::GroupValue_Write && p && len>=1) onKnxPreset(p[0]); });
   }
 
+  // Additional central switching GAs (e.g. "all lights OG", "all lights house") -> same power handler.
+  // Registered after all other inputs so a GA that is already used on this controller is detected.
+  registerPowerCentralKOs();
+
   // Outbound/status objects
   if (GA_OUT_PWR)
     KNX.addGroupObject(GA_OUT_PWR, DptMain::DPT_1xx, /*tx=*/true, /*rx=*/false);
@@ -3005,6 +3035,9 @@ void KnxIpUsermod::setup()
 
   // Answer GroupValue_Read on the central status objects
   registerCentralReadResponders();
+
+  // Bus clock (time master only)
+  registerClockKOs();
 
   // Start/stop dimming of colour temperature (central); brightness uses GA_IN_BRI_REL
   registerDimmingKOs();
@@ -3497,6 +3530,9 @@ void KnxIpUsermod::loop()
   // Start/stop dimming ramps (brightness / colour temperature, central + per segment)
   processDimRamps();
 
+  // Bus clock: cyclic time/date telegrams (time master only)
+  processClock();
+
   // GUI-driven changes now unified: we trigger scheduleStatePublish() elsewhere (handlers or periodic).
   // Light color/effect changes occurring outside KNX handlers rely on LAST_* snapshot differences handled
   // in scheduleStatePublish() via _pendingTxColor flag. To avoid over-chatter, we maintain a debounce window.
@@ -3603,9 +3639,13 @@ void KnxIpUsermod::addToConfig(JsonObject &root)
   top["segment_color_objects"] = segmentColorEnabled;
   top["segment_ga_start_at_1"] = segmentGaFromOne;
   top["answer_read_requests"] = answerReadRequests;
+  top["time_master"] = clockSendEnabled;
+  top["time_send_interval_min"] = clockSendIntervalMin;
 
   JsonObject gIn = top.createNestedObject("GA in");
   gIn["power"] = gaInPower;
+  gIn["power_central_1"] = gaInPowerCentral1; // DPT 1.001, power only
+  gIn["power_central_2"] = gaInPowerCentral2; // DPT 1.001, power only
   gIn["bri"] = gaInBri;
   gIn["r"] = gaInR;
   gIn["g"] = gaInG;
@@ -3663,6 +3703,8 @@ void KnxIpUsermod::addToConfig(JsonObject &root)
   gOut["Temperature_Sensor"] = gaOutTemp;
   gOut["Internal_Temperature_Alarm"] = gaOutIntTempAlarm;
   gOut["Temperature_Sensor_Alarm"] = gaOutTempAlarm;
+  gOut["time"] = gaOutTime; // DPT 10.001, only sent if time_master
+  gOut["date"] = gaOutDate; // DPT 11.001, only sent if time_master
 }
 
 bool KnxIpUsermod::readFromConfig(JsonObject &root)
@@ -3726,6 +3768,17 @@ bool KnxIpUsermod::readFromConfig(JsonObject &root)
   segmentColorEnabled = top["segment_color_objects"] | segmentColorEnabled;
   answerReadRequests = top["answer_read_requests"] | answerReadRequests;
   segmentGaFromOne = top["segment_ga_start_at_1"] | segmentGaFromOne;
+  // central switching GAs + bus clock: snapshot to detect changes (-> rebuild)
+  const uint16_t prevPwrC1 = parseGA(gaInPowerCentral1), prevPwrC2 = parseGA(gaInPowerCentral2);
+  const uint16_t prevTime = parseGA(gaOutTime), prevDate = parseGA(gaOutDate);
+  const bool prevClockMaster = clockSendEnabled;
+  const uint16_t prevClockInterval = clockSendIntervalMin;
+  clockSendEnabled = top["time_master"] | clockSendEnabled;
+  clockSendIntervalMin = top["time_send_interval_min"] | clockSendIntervalMin;
+  if (clockSendIntervalMin < 1)
+    clockSendIntervalMin = 1;
+  if (clockSendIntervalMin > 1440)
+    clockSendIntervalMin = 1440;
   // offsets / segment features change the registered GA set -> force a rebuild
   const bool segFeatureChanged = (prevSegColor != segmentColorEnabled) || (prevAnswerReads != answerReadRequests) || (prevGaFromOne != segmentGaFromOne) ||
                                  (prevOffL != segmentOffsetL) || (prevOffM != segmentOffsetM) || (prevOffN != segmentOffsetN);
@@ -3747,6 +3800,8 @@ bool KnxIpUsermod::readFromConfig(JsonObject &root)
   if (!gIn.isNull())
   {
     strlcpy(gaInPower, gIn["power"] | gaInPower, sizeof(gaInPower));
+    strlcpy(gaInPowerCentral1, gIn["power_central_1"] | gaInPowerCentral1, sizeof(gaInPowerCentral1));
+    strlcpy(gaInPowerCentral2, gIn["power_central_2"] | gaInPowerCentral2, sizeof(gaInPowerCentral2));
     strlcpy(gaInBri, gIn["bri"] | gaInBri, sizeof(gaInBri));
     strlcpy(gaInR, gIn["r"] | gaInR, sizeof(gaInR));
     strlcpy(gaInG, gIn["g"] | gaInG, sizeof(gaInG));
@@ -3886,7 +3941,13 @@ bool KnxIpUsermod::readFromConfig(JsonObject &root)
     strlcpy(gaOutTemp, gOut["Temperature_Sensor"] | gaOutTemp, sizeof(gaOutTemp));
     strlcpy(gaOutIntTempAlarm, gOut["Internal_Temperature_Alarm"] | gaOutIntTempAlarm, sizeof(gaOutIntTempAlarm));
     strlcpy(gaOutTempAlarm, gOut["Temperature_Sensor_Alarm"] | gaOutTempAlarm, sizeof(gaOutTempAlarm));
+    strlcpy(gaOutTime, gOut["time"] | gaOutTime, sizeof(gaOutTime));
+    strlcpy(gaOutDate, gOut["date"] | gaOutDate, sizeof(gaOutDate));
   }
+  validateOrClear(gaInPowerCentral1, "gaInPowerCentral1");
+  validateOrClear(gaInPowerCentral2, "gaInPowerCentral2");
+  validateOrClear(gaOutTime, "gaOutTime");
+  validateOrClear(gaOutDate, "gaOutDate");
 
   txRateLimitMs = top["tx_rate_limit_ms"] | txRateLimitMs;
   intTempAlarmMaxC = top["Internal Temperature Alarm"] | intTempAlarmMaxC;
@@ -4067,7 +4128,12 @@ bool KnxIpUsermod::readFromConfig(JsonObject &root)
 
   // ---- rebuild vs. tweak ----
   const bool cctRelChanged = (prevCctRel != parseGA(gaInCctRel));
-  const bool rebuildNeeded = anyGAChanged || !prevEnabled || segFeatureChanged || cctRelChanged;
+  const bool centralClockChanged = (prevPwrC1 != parseGA(gaInPowerCentral1)) || (prevPwrC2 != parseGA(gaInPowerCentral2)) ||
+                                   (prevTime != parseGA(gaOutTime)) || (prevDate != parseGA(gaOutDate)) ||
+                                   (prevClockMaster != clockSendEnabled);
+  if (!centralClockChanged && prevClockInterval != clockSendIntervalMin)
+    _clockSentOnce = false; // new interval: send once now, then cyclic with the new interval
+  const bool rebuildNeeded = anyGAChanged || !prevEnabled || segFeatureChanged || cctRelChanged || centralClockChanged;
 
   if (rebuildNeeded)
   {
@@ -4156,6 +4222,19 @@ void KnxIpUsermod::addToJsonInfo(JsonObject &root)
       sec.add(KNX.secureTimekeeper() ? "on (time keeper)" : "on (synchronised)");
     sec.add(KNX.secureRouting() ? String(" dropped: ") + String((unsigned)KNX.secureDropped()) : String(""));
   }
+  if (clockSendEnabled)
+  {
+    // AI: below section was generated by an AI
+    JsonArray clk = user.createNestedArray("KNX Clock");
+    if (!GA_OUT_TIME && !GA_OUT_DATE)
+      clk.add("master, no GA set");
+    else if (!clockTimeValid())
+      clk.add("master, waiting for NTP time");
+    else
+      clk.add("master, sent");
+    clk.add(clockTimeValid() ? String(" ") + String((unsigned)_clockSendCount) + String("x") : String(""));
+    // AI: end
+  }
   JsonArray segInfo = user.createNestedArray("KNX Segments");
   segInfo.add(strip.getSegmentsNum());
   segInfo.add("segments");
@@ -4199,6 +4278,8 @@ void KnxIpUsermod::appendConfigData(Print &uiScript)
   // Add unit labels to the right of inputs (index 1 = the actual field), mirroring addInfo() usage in AudioReactive
   // ---- GA in ----
   uiScript.print(F("addInfo(uxIn+':power',1,' [-] (DPT 1.001)');"));
+  uiScript.print(F("addInfo(uxIn+':power_central_1',1,' [-] (DPT 1.001) central GA, switches power only');"));
+  uiScript.print(F("addInfo(uxIn+':power_central_2',1,' [-] (DPT 1.001) central GA, switches power only');"));
   uiScript.print(F("addInfo(uxIn+':bri',1,' [0..100] (DPT 5.001)');"));
   uiScript.print(F("addInfo(uxIn+':r',1,' [0..255] (DPT 5.010)');"));
   uiScript.print(F("addInfo(uxIn+':g',1,' [0..255] (DPT 5.010)');"));
@@ -4255,6 +4336,10 @@ void KnxIpUsermod::appendConfigData(Print &uiScript)
   uiScript.print(F("addInfo(uxOut+':Temperature_Sensor',1,' [°C] (DPST-14-68)');"));
   uiScript.print(F("addInfo(uxOut+':Temperature_Sensor_Alarm',1,' [°C] (DPST-1-5)');"));
   uiScript.print(F("addInfo(uxOut+':Internal_Temperature_Alarm',1,' [°C] (DPST-1-5)');"));
+  uiScript.print(F("addInfo(uxOut+':time',1,' (DPT 10.001) sent only if time_master');"));
+  uiScript.print(F("addInfo(uxOut+':date',1,' (DPT 11.001) sent only if time_master');"));
+  uiScript.print(F("addInfo(ux+':time_master',1,' send NTP time/date to KNX (enable on ONE controller only; needs NTP + time zone in Time & Macros)');"));
+  uiScript.print(F("addInfo(ux+':time_send_interval_min',1,' [min] cyclic; also sent once after start');"));
 
   uiScript.print(F("addInfo(ux+':tx_rate_limit_ms',1,' [ms]');"));
 

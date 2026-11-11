@@ -202,6 +202,30 @@ sonst senden zwei Geräte auf dieselbe Rückmeldung.
 * **Farbtemperatur zentral** gilt für alle Abschnitte; pro Abschnitt gibt es eigene Objekte.
 * **RGB per Taster** (z. B. GT2 „HSV Farbton/Sättigung/Helligkeit relativ ändern“): langer Druck = Farbe läuft, Loslassen = Stopp. Der Farbton dreht sich im Kreis.
 
+### 7.4 Zentral-Adressen (Licht OG / Licht Haus)
+
+Taster und Touchpanels (z. B. Zennio CX40) senden „alle Lichter“ oft nur auf eigene Zentral-Adressen.
+Dafür hat der Schalt-Eingang zwei zusätzliche Felder:
+
+* `GA in: power_central_1` und `power_central_2` (DPT 1.001), z. B. `6/2/20` (Licht OG) und `6/3/20` (Licht Haus).
+* Sie schalten **nur** Ein/Aus, wie die eigene Schalt-Adresse (`GA in: power`). Kein Versatz pro Abschnitt.
+* Die Status-Adresse (`GA out: power`) wird danach wie gewohnt gesendet – wie bei der eigenen
+  Schalt-Adresse nur dann, wenn sich der Zustand ändert.
+* Eine Lese-Anfrage auf eine Zentral-Adresse wird nicht beantwortet (Befehls-Adresse, kein Status).
+
+### 7.5 Uhrzeit und Datum auf den Bus senden (Zeitgeber)
+
+Ein Controller kann die WLED-Uhrzeit (NTP) als Uhr für den Bus senden:
+
+* `time_master` = an – **nur bei einem Controller**.
+* `GA out: time` (DPT 10.001, z. B. `6/3/70`) und `GA out: date` (DPT 11.001, z. B. `6/3/71`).
+* `time_send_interval_min` = 60: gesendet wird einmal kurz nach dem Start (sobald die NTP-Zeit da ist)
+  und danach im eingestellten Abstand. Lese-Anfragen auf beide Adressen werden beantwortet.
+* Voraussetzung: **Config → Time & Macros → „Get time from NTP server“** an und die
+  **Zeitzone** passend einstellen (Sommer-/Winterzeit kommt aus der Zeitzone). Ohne NTP-Zeit wird nichts gesendet.
+* Beim Zeitgeber werden `GA in: time/date/datetime` ignoriert (er übernimmt seine eigene Zeit nicht vom Bus).
+* Status unter **Info → KNX Clock**.
+
 ## 8. Netzwerk (UniFi)
 
 * WLAN-SSID für die Controller ins **KNX-VLAN** (bei dir VLAN 20) legen – Multicast geht nicht über VLAN-Grenzen.
