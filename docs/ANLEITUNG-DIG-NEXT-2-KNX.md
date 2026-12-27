@@ -3,7 +3,7 @@
 Diese Anleitung beschreibt, wie ein **QuinLED Dig-Next-2** mit der KNX-Firmware aus diesem Repository
 eingerichtet wird – vom Flashen bis zur Bedienung per KNX-Taster (z. B. MDT Glastaster II).
 
-> **Stand:** Branch `main` (WLED 16.0.1 + KNX_IP-Usermod).
+> **Stand:** Branch `main` (WLED 16.1.0 + KNX_IP-Usermod).
 > **Gilt nur für den QuinLED Dig-Next-2** (QLD-NXT2, ESP32-PICO-V3-02, 8 MB Flash, 2 MB PSRAM).
 > Auf anderen ESP32-Boards passen Pins und Schaltausgänge nicht.
 > Die Firmware ist auf GitHub kompiliert, aber **noch nicht an echter Hardware getestet**.
