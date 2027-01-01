@@ -17,6 +17,9 @@ Nur für diesen einen Controller, alles ist voreingestellt. **Noch nicht an echt
 1. Controller einschalten und die WLED-Oberfläche öffnen (WLAN `WLED-AP`, Passwort `wled1234`, Adresse `4.3.2.1`).
 2. **Config → Security & Updates → Manual OTA Update** → Datei wählen → **Update**. Meldet WLED
    „release name mismatch“, einmal **„Ignore firmware validation“** anhaken.
+   Die Datei ist so verkleinert, dass sie auch in einen 1,25-MB-Updatespeicher passt (Werks-Firmware WLED 0.14.4).
+   Restrisiko: Der Bootloader bleibt beim OTA-Update der alte. Startet der Controller danach nicht mehr,
+   hilft nur Flashen per Kabel (Seriell-Adapter).
 3. Ist noch kein WLAN gespeichert: mit dem WLAN `GLEDOPTO-AP` (Passwort `wled1234`) verbinden und unter
    **WiFi Setup** das WLAN des KNX-Netzes eintragen.
 
