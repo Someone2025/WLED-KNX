@@ -27,12 +27,39 @@
 #define USERMOD_ID_KNX_IP 0xA902
 #endif
 
+// Factory defaults, overridable per build environment (build_flags). They only apply while no KNX_IP
+// config is stored. Group addresses are empty by default (= object disabled).
+#ifndef KNX_DEFAULT_PA
+#define KNX_DEFAULT_PA "0.0.101"
+#endif
+#ifndef KNX_DEFAULT_GA_IN_POWER
+#define KNX_DEFAULT_GA_IN_POWER ""
+#endif
+#ifndef KNX_DEFAULT_GA_IN_POWER_CENTRAL_1
+#define KNX_DEFAULT_GA_IN_POWER_CENTRAL_1 ""
+#endif
+#ifndef KNX_DEFAULT_GA_IN_POWER_CENTRAL_2
+#define KNX_DEFAULT_GA_IN_POWER_CENTRAL_2 ""
+#endif
+#ifndef KNX_DEFAULT_GA_IN_BRI
+#define KNX_DEFAULT_GA_IN_BRI ""
+#endif
+#ifndef KNX_DEFAULT_GA_IN_BRI_REL
+#define KNX_DEFAULT_GA_IN_BRI_REL ""
+#endif
+#ifndef KNX_DEFAULT_GA_IN_CCT
+#define KNX_DEFAULT_GA_IN_CCT ""
+#endif
+#ifndef KNX_DEFAULT_SEGMENT_OFFSET_M
+#define KNX_DEFAULT_SEGMENT_OFFSET_M 1
+#endif
+
 class KnxIpUsermod : public Usermod
 {
 public:
   // --- Config values (editable via JSON/UI) ---
   bool enabled = true;
-  char individualAddr[16] = "0.0.101";
+  char individualAddr[16] = KNX_DEFAULT_PA;
   // --- GA Table cache ---
   mutable String gaTableCache;
   mutable uint32_t gaTableCacheHash = 0;
@@ -44,13 +71,13 @@ public:
   // All group addresses default to empty (= object disabled). Configure only what you use,
   // otherwise WLED would listen/send on GAs that belong to other functions in your ETS project.
   // Inbound GAs (commands from KNX -> WLED)
-  char gaInPower[16] = "";    // DPT 1.001 (switch)
-  char gaInBri[16] = "";      // DPT 5.001 (0..100%)
+  char gaInPower[16] = KNX_DEFAULT_GA_IN_POWER;    // DPT 1.001 (switch)
+  char gaInBri[16] = KNX_DEFAULT_GA_IN_BRI;      // DPT 5.001 (0..100%)
   char gaInR[16] = "";        // DPT 5.010 (0..255)
   char gaInG[16] = "";        // DPT 5.010 (0..255)
   char gaInB[16] = "";        // DPT 5.010 (0..255)
   char gaInW[16] = "";        // DPT 5.010 (0..255)
-  char gaInCct[16] = "";      // DPT 7.600 (Kelvin)
+  char gaInCct[16] = KNX_DEFAULT_GA_IN_CCT;      // DPT 7.600 (Kelvin)
   char gaInWW[16] = "";       // DPT 5.010 (0..255)
   char gaInCW[16] = "";       // DPT 5.010 (0..255)
   char gaInH[16] = "";        // DPT 5.003 (Hue 0..360° scaled to 0..255)
@@ -68,7 +95,7 @@ public:
   // each telegram encodes one relative step (no continuous ramp maintained here).
   // Mapping (bit3=direction 0=decrease 1=increase, bits2..0 step code):
   // 0=STOP (ignored), 1=100, 2=50, 3=25, 4=12, 5=6, 6=3, 7=1 (% of full scale for brightness, scaled for channels)
-  char gaInBriRel[16] = "";   // DPT 3.007 relative brightness
+  char gaInBriRel[16] = KNX_DEFAULT_GA_IN_BRI_REL;   // DPT 3.007 relative brightness
   char gaInRRel[16] = "";    // DPT 3.007 relative Red
   char gaInGRel[16] = "";    // DPT 3.007 relative Green
   char gaInBRel[16] = "";    // DPT 3.007 relative Blue
@@ -153,7 +180,7 @@ public:
 
   // Per-segment KO offset configuration
   uint8_t segmentOffsetL = 0; // Offset for main group (L)
-  uint8_t segmentOffsetM = 1; // Offset for middle group (M)
+  uint8_t segmentOffsetM = KNX_DEFAULT_SEGMENT_OFFSET_M; // Offset for middle group (M)
   uint8_t segmentOffsetN = 0; // Offset for sub group (N)
 
   // --- Usermod API ---
@@ -265,8 +292,8 @@ public:
   // Wall panels such as the Zennio CX40 send "all lights floor/house" only on central GAs. The KNX core
   // keeps one callback per GA, so the master power input gets up to two extra GAs that call the same
   // handler (power only, no segment offsets). The power status (GA out: power) is sent as usual.
-  char gaInPowerCentral1[16] = ""; // DPT 1.001, e.g. "all lights OG"
-  char gaInPowerCentral2[16] = ""; // DPT 1.001, e.g. "all lights house"
+  char gaInPowerCentral1[16] = KNX_DEFAULT_GA_IN_POWER_CENTRAL_1; // DPT 1.001, e.g. "all lights OG"
+  char gaInPowerCentral2[16] = KNX_DEFAULT_GA_IN_POWER_CENTRAL_2; // DPT 1.001, e.g. "all lights house"
   // Bus clock: this controller sends WLED's local time (NTP + WLED time zone) to the bus.
   // Enable it on ONE controller only.
   bool clockSendEnabled = false;

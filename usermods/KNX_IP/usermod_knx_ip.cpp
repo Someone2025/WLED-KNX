@@ -2521,8 +2521,8 @@ void KnxIpUsermod::setup()
   // --- Early validation of PA and GA strings (mirrors readFromConfig pre-validation) ---
   if (*individualAddr && !KnxIpUsermod::validateIndividualAddressString(individualAddr))
   {
-    KNX_UM_WARNF("[KNX-UM][WARN] Invalid individual address '%s' at startup -> reverting to 0.0.101\n", individualAddr);
-    strlcpy(individualAddr, "0.0.101", sizeof(individualAddr));
+    KNX_UM_WARNF("[KNX-UM][WARN] Invalid individual address '%s' at startup -> reverting to " KNX_DEFAULT_PA "\n", individualAddr);
+    strlcpy(individualAddr, KNX_DEFAULT_PA, sizeof(individualAddr));
   }
   auto validateOrClear = [](char *s, const char *tag)
   {
@@ -3842,8 +3842,8 @@ bool KnxIpUsermod::readFromConfig(JsonObject &root)
   // Validate individual address (personal address / PA)
   if (*individualAddr && !KnxIpUsermod::validateIndividualAddressString(individualAddr))
   {
-    KNX_UM_WARNF("[KNX-UM][WARN] Invalid individual address '%s' in config -> reverting to default 0.0.101\n", individualAddr);
-    strlcpy(individualAddr, "0.0.101", sizeof(individualAddr));
+    KNX_UM_WARNF("[KNX-UM][WARN] Invalid individual address '%s' in config -> reverting to default " KNX_DEFAULT_PA "\n", individualAddr);
+    strlcpy(individualAddr, KNX_DEFAULT_PA, sizeof(individualAddr));
   }
 
   auto validateOrClear = [](char *s, const char *tag)

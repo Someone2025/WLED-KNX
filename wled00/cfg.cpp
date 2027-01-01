@@ -820,6 +820,28 @@ void resetConfig() {
   }
 }
 
+#ifdef WLED_CONFIG_PROFILE
+// For builds preset for one specific device: a cfg.json written by any other firmware (e.g. the vendor's WLED,
+// which survives an OTA update) would hide the compiled-in defaults. Drop it once and keep only the Wi-Fi
+// networks and the button pins. serializeConfig() stores the profile name, so later changes by the user persist.
+// Returns true if the stored config was replaced.
+static bool resetForeignConfig(JsonDocument& cfg) {
+  if (cfg["profile"] == WLED_CONFIG_PROFILE) return false;
+  DynamicJsonDocument kept(2048);
+  if (!cfg["nw"].isNull()) kept["nw"] = cfg["nw"];
+  if (!cfg["hw"]["btn"]["ins"].isNull()) {
+    for (JsonObject button : cfg["hw"]["btn"]["ins"].as<JsonArray>()) {
+      JsonObject keptButton = kept["hw"]["btn"]["ins"].createNestedObject();
+      keptButton["type"] = button["type"];
+      keptButton["pin"]  = button["pin"];
+    }
+  }
+  cfg.clear();
+  cfg.set(kept);
+  return true;
+}
+#endif
+
 bool deserializeConfigFromFS() {
   (void) deserializeConfigSec(); // success/failure is ignored intentionally. We need to read cfg.json even when wsec.json has errors.
 
@@ -835,6 +857,12 @@ bool deserializeConfigFromFS() {
     DEBUG_PRINTLN("cfg.json exceeds JSON buf, partial read!");
     errorFlag = ERR_JSON;
   }
+  #ifdef WLED_CONFIG_PROFILE
+  const bool profileApplied = resetForeignConfig(*pDoc);
+  if (profileApplied) overflowed = false; // the old config is replaced as a whole
+  #else
+  constexpr bool profileApplied = false;
+  #endif
   // NOTE: This routine deserializes *and* applies the configuration
   //       Therefore, must also initialize ethernet from this function
   JsonObject root = pDoc->as<JsonObject>();
@@ -843,7 +871,7 @@ bool deserializeConfigFromFS() {
 
   // not saving when overflowed is a matter of preference, even saving partial could lead to an overflow at next read
   // in case of overflow, preserve the complete cfg.json on disk until manual save
-  return needsSave && !overflowed;
+  return (needsSave || profileApplied) && !overflowed;
 }
 
 void serializeConfigToFS() {
@@ -872,6 +900,9 @@ void serializeConfig(JsonObject root) {
   rev.add(0); //minor settings revision
 
   root["vid"] = VERSION;
+  #ifdef WLED_CONFIG_PROFILE
+  root["profile"] = WLED_CONFIG_PROFILE;
+  #endif
 
   JsonObject id = root.createNestedObject("id");
   id["mdns"] = cmDNS;
