@@ -38,6 +38,12 @@ jobs:
         run: cp usermods/KNX_IP/platformio_override_KNX_IP.ini platformio_override.ini
       - name: Build firmware
         run: pio run -e ${{ matrix.environment }}
+      - name: Check that the GL-C-211WL image fits a 1.25 MB OTA slot
+        if: matrix.environment == 'gl-c-211wl-duschfach'
+        run: |
+          size=$(stat -c %s .pio/build/gl-c-211wl-duschfach/firmware.bin)
+          echo "$size bytes (limit 1306624)"
+          [ "$size" -le 1306624 ]
       - name: Collect binaries
         run: |
           mkdir -p out
