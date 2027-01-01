@@ -1,7 +1,7 @@
 # Anleitung: Gledopto GL-C-211WL am Duschfach
 
-Datei: **`gl-c-211wl-duschfach.bin`** aus dem Release
-[`knx-latest`](https://github.com/Someone2025/WLED-KNX/releases/tag/knx-latest).
+Datei: **`gl-c-211wl-duschfach.bin`** aus den Releases (`knx-latest`, Teststand: `knx-test`)
+auf <https://github.com/Someone2025/WLED-KNX/releases>.
 Nur für diesen einen Controller, alles ist voreingestellt. **Noch nicht an echter Hardware getestet.**
 
 ## Anschließen (nur spannungsfrei)
