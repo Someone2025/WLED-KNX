@@ -43,10 +43,10 @@ static std::vector<Frame> sent() {
   return out;
 }
 
-// Inject a GroupValue_Write (1 bit) or GroupValue_Read from 1.1.1 to ga
-static void inject(uint16_t ga, bool read, uint8_t bit = 0) {
+// Inject a GroupValue_Write (value embedded in the APCI byte, up to 6 bits) or GroupValue_Read from 1.1.1 to ga
+static void inject(uint16_t ga, bool read, uint8_t value = 0) {
   const uint8_t f[] = {0x06,0x10,0x05,0x30,0x00,0x11, 0x29,0x00,0xbc,0xe0,0x11,0x01,(uint8_t)(ga>>8),(uint8_t)ga,0x01,0x00,
-                       (uint8_t)(read ? 0x00 : (0x80 | (bit & 1)))};
+                       (uint8_t)(read ? 0x00 : (0x80 | (value & 0x3F)))};
   KNX._handleIncoming(f, sizeof(f));
 }
 
@@ -76,6 +76,7 @@ int main() {
   strcpy(um.individualAddr, "0.0.101");
   strcpy(um.gaInPower, "0/2/70"); strcpy(um.gaOutPower, "0/2/71");
   strcpy(um.gaInPowerCentral1, "6/2/20"); strcpy(um.gaInPowerCentral2, "6/3/20");
+  strcpy(um.gaInBriRel, "0/2/72");
   strcpy(um.gaOutTime, "6/3/70"); strcpy(um.gaOutDate, "6/3/71");
   strcpy(um.gaInTime, "6/3/70");     // must be ignored on the clock master
   um.clockSendEnabled = true; um.clockSendIntervalMin = 60;
@@ -104,6 +105,18 @@ int main() {
   // a central GA has no status: GroupValue_Read is not answered
   sent(); inject(GA(6,3,20), true); assert(sent().empty());
   printf("CENTRAL GA OK\n");
+
+  // ---- DPT 3.007 keeps all 4 bits: direction + step code ----
+  bri = 100;
+  inject(GA(0,2,72), false, 0x09);            // brighter 100 %
+  assert(um._dimBri.active && um._dimBri.up);
+  inject(GA(0,2,72), false, 0x08);            // stop
+  assert(!um._dimBri.active);
+  inject(GA(0,2,72), false, 0x01);            // darker 100 %
+  assert(um._dimBri.active && !um._dimBri.up);
+  inject(GA(0,2,72), false, 0x00);            // stop
+  assert(!um._dimBri.active);
+  printf("DPT 3.007 RX OK\n");
 
   // ---- 2) clock master ignores the KNX time input on the same GA ----
   assert(um.GA_IN_TIME == 0);

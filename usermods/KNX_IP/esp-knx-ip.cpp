@@ -648,7 +648,7 @@ void KnxIpCore::_handleIncoming(const uint8_t* buf, int len, bool decrypted) {
 
   if (svcDetected == KnxService::GroupValue_Write && apduBytes == 2) {
     static uint8_t one;
-    one = (tpdu[1] & 0x01);
+    one = (tpdu[1] & 0x3F); // up to 6 data bits: DPT 1.xxx uses 1, DPT 3.007 (relative dimming) uses 4
     asdu = &one; asduLen = 1;
   } else if (apduBytes > 2) {
     asdu = tpdu + 2; asduLen = uint8_t(apduBytes - 2);
